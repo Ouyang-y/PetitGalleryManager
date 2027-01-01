@@ -1,0 +1,142 @@
+<Window x:Class="GalleryAssistant.ExportZipWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="导出到 .zip" Width="730" Height="700" MinWidth="680" MinHeight="600"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False" ResizeMode="NoResize"
+        Style="{StaticResource AppWindow}" Closing="Window_Closing">
+    <Grid>
+        <Border x:Name="FormRoot" Padding="24">
+            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                <StackPanel>
+                    <TextBlock Text="导出到 .zip" FontSize="20" FontWeight="Medium"
+                               Foreground="{DynamicResource TextPrimaryBrush}" />
+                    <TextBlock Style="{StaticResource SecondaryText}" Margin="0,7,0,0" TextWrapping="Wrap"
+                               Text="将外置图库中的图片和可选的附属文件打包。默认同时包含原图、缩略图、预览三种图片角色。" />
+
+                    <Border Style="{StaticResource CardPanel}" Margin="0,16,0,0" Padding="16,12">
+                        <StackPanel>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="已选外置图片" Style="{StaticResource SecondaryText}" />
+                                <TextBlock x:Name="SelectedCountText" Grid.Column="1" FontWeight="Medium"
+                                           Foreground="{DynamicResource TextPrimaryBrush}" />
+                            </Grid>
+                            <Grid Margin="0,8,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="全部外置图片" Style="{StaticResource SecondaryText}" />
+                                <TextBlock x:Name="AllCountText" Grid.Column="1" FontWeight="Medium"
+                                           Foreground="{DynamicResource TextPrimaryBrush}" />
+                            </Grid>
+                            <StackPanel Orientation="Horizontal" Margin="0,13,0,0">
+                                <TextBlock Text="范围" Style="{StaticResource SecondaryText}" VerticalAlignment="Center"
+                                           Margin="0,0,8,0" />
+                                <Border Background="{DynamicResource SurfaceAltBrush}" CornerRadius="9" Padding="3">
+                                    <StackPanel Orientation="Horizontal">
+                                        <RadioButton x:Name="ZipSelectedRadio" Style="{StaticResource SegmentRadio}"
+                                                     GroupName="ZipScope" Content="选中的图片" Tag="Selected"
+                                                     FontSize="12" Padding="12,5" Checked="ZipScope_Checked" />
+                                        <RadioButton x:Name="ZipAllRadio" Style="{StaticResource SegmentRadio}"
+                                                     GroupName="ZipScope" Content="全部图片" Tag="All"
+                                                     FontSize="12" Padding="12,5" Checked="ZipScope_Checked" />
+                                    </StackPanel>
+                                </Border>
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+
+                    <Grid Margin="0,16,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel>
+                            <TextBlock Text="图片角色" Style="{StaticResource SectionTitleText}" />
+                            <CheckBox x:Name="ZipOriginalCheck" Content="原图" Margin="0,10,0,0" Click="ZipOption_Click" />
+                            <CheckBox x:Name="ZipThumbnailCheck" Content="缩略图" Margin="0,8,0,0" Click="ZipOption_Click" />
+                            <CheckBox x:Name="ZipPreviewCheck" Content="预览" Margin="0,8,0,0" Click="ZipOption_Click" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="1">
+                            <TextBlock Text="附属文件（可选）" Style="{StaticResource SectionTitleText}" />
+                            <CheckBox x:Name="ZipCacheCheck" Content=".cache" Margin="0,10,0,0" Click="ZipOption_Click" />
+                            <CheckBox x:Name="ZipTnCheck" Content=".tn" Margin="0,8,0,0" Click="ZipOption_Click" />
+                            <CheckBox x:Name="ZipUpCheck" Content=".up" Margin="0,8,0,0" Click="ZipOption_Click" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="2">
+                            <TextBlock Text="其他" Style="{StaticResource SectionTitleText}" />
+                            <CheckBox x:Name="ZipManifestCheck" Content="导出清单.csv" Margin="0,10,0,0" Click="ZipOption_Click" />
+                        </StackPanel>
+                    </Grid>
+
+                    <Grid Margin="0,16,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="100" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+                        <TextBlock Text="压缩方式" Style="{StaticResource SecondaryText}" VerticalAlignment="Center" />
+                        <ComboBox x:Name="CompressionCombo" Grid.Column="1" Width="180" HorizontalAlignment="Left"
+                                  SelectionChanged="ZipOption_Changed" />
+                        <TextBlock Grid.Row="1" Text="保存位置" Style="{StaticResource SecondaryText}"
+                                   VerticalAlignment="Center" Margin="0,10,0,0" />
+                        <Grid Grid.Row="1" Grid.Column="1" Margin="0,10,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBox x:Name="DestinationBox" IsReadOnly="True" Padding="10,0" Margin="0,0,8,0"
+                                     ToolTip="ZIP 保存位置" />
+                            <Button Grid.Column="1" Content="选择位置…" Style="{StaticResource SecondaryButton}"
+                                    Width="100" Click="Browse_Click" />
+                        </Grid>
+                    </Grid>
+
+                    <TextBlock x:Name="PlanText" Style="{StaticResource SecondaryText}" Margin="0,14,0,0"
+                               TextWrapping="Wrap" LineHeight="20" />
+
+                    <StackPanel x:Name="ProgressPanel" Margin="0,14,0,0" Visibility="Collapsed">
+                        <TextBlock x:Name="ProgressText" Style="{StaticResource SecondaryText}" />
+                        <ProgressBar x:Name="ExportProgress" Margin="0,8,0,0" />
+                    </StackPanel>
+
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,20,0,0">
+                        <Button x:Name="CancelButton" Content="取消" Style="{StaticResource SecondaryButton}"
+                                MinWidth="84" Click="Cancel_Click" IsCancel="True" />
+                        <Button x:Name="StartButton" Content="开始导出" Style="{StaticResource PrimaryButton}"
+                                MinWidth="106" Margin="8,0,0,0" Click="Start_Click" />
+                    </StackPanel>
+                </StackPanel>
+            </ScrollViewer>
+        </Border>
+
+        <Border x:Name="ResultOverlay" Background="{DynamicResource WindowBackgroundBrush}"
+                Visibility="Collapsed">
+            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="500">
+                <Border Width="64" Height="64" CornerRadius="18" Background="{DynamicResource SuccessSoftBrush}"
+                        HorizontalAlignment="Center">
+                    <TextBlock Text="&#xE73E;" FontFamily="{StaticResource IconFont}" FontSize="27"
+                               HorizontalAlignment="Center" VerticalAlignment="Center"
+                               Foreground="{DynamicResource SuccessBrush}" />
+                </Border>
+                <TextBlock Text="ZIP 导出完成" FontSize="19" FontWeight="Medium" HorizontalAlignment="Center"
+                           Margin="0,16,0,0" Foreground="{DynamicResource TextPrimaryBrush}" />
+                <TextBlock x:Name="ResultText" Style="{StaticResource SecondaryText}" TextWrapping="Wrap"
+                           TextAlignment="Center" LineHeight="21" Margin="0,9,0,0" />
+                <TextBlock x:Name="ResultPathText" Style="{StaticResource MutedText}" TextWrapping="Wrap"
+                           TextAlignment="Center" Margin="0,8,0,0" />
+                <Button x:Name="ResultDoneButton" Content="完成" Style="{StaticResource PrimaryButton}"
+                        MinWidth="96" HorizontalAlignment="Center" Margin="0,20,0,0"
+                        Click="ResultDone_Click" />
+            </StackPanel>
+        </Border>
+    </Grid>
+</Window>

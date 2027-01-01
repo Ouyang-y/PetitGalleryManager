@@ -1,0 +1,34 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net48</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <UseWPF>true</UseWPF>
+    <PlatformTarget>AnyCPU</PlatformTarget>
+    <Prefer32Bit>false</Prefer32Bit>
+    <AssemblyName>CoreTests</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="..\..\src\GalleryAssistant\Models\GalleryItem.cs" Link="Models\GalleryItem.cs" />
+    <Compile Include="..\..\src\GalleryAssistant\Models\ImageKind.cs" Link="Models\ImageKind.cs" />
+    <Compile Include="..\..\src\GalleryAssistant\Models\NaturalComparer.cs" Link="Models\NaturalComparer.cs" />
+    <Compile Include="..\..\src\GalleryAssistant\Models\LibraryModels.cs" Link="Models\LibraryModels.cs" />
+    <Compile Include="..\..\src\GalleryAssistant\Services\LibraryPaths.cs" Link="Services\LibraryPaths.cs" />
+    <Compile Include="..\..\src\GalleryAssistant\Services\XorCrypto.cs" Link="Services\XorCrypto.cs" />
+    <Compile Include="..\..\src\GalleryAssistant\Services\LibraryScanner.cs" Link="Services\LibraryScanner.cs" />
+    <Compile Include="..\..\src\GalleryAssistant\Services\LibraryService.cs" Link="Services\LibraryService.cs" />
+    <Compile Include="..\..\src\GalleryAssistant\Services\BuiltInPreviewCache.cs" Link="Services\BuiltInPreviewCache.cs" />
+    <Compile Include="..\..\src\GalleryAssistant\ViewModels\MainViewModel.cs" Link="ViewModels\MainViewModel.cs" />
+    <Compile Include="..\..\src\GalleryAssistant\Services\LibraryTransferService.cs" Link="Services\LibraryTransferService.cs" />
+    <Compile Include="..\..\src\GalleryAssistant\Services\GalleryFileDeleteService.cs" Link="Services\GalleryFileDeleteService.cs" />
+    <Compile Include="..\..\src\GalleryAssistant\Services\ExportService.cs" Link="Services\ExportService.cs" />
+    <Compile Include="..\..\src\GalleryAssistant\Services\LogService.cs" Link="Services\LogService.cs" />
+    <Compile Include="..\..\src\GalleryAssistant\Services\AppSettings.cs" Link="Services\AppSettings.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <Reference Include="System.IO.Compression" />
+    <Reference Include="System.IO.Compression.FileSystem" />
+    <Reference Include="System.Runtime.Serialization" />
+    <Reference Include="Microsoft.VisualBasic" />
+  </ItemGroup>
+</Project>

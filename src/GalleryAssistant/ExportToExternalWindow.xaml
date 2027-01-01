@@ -1,0 +1,132 @@
+<Window x:Class="GalleryAssistant.ExportToExternalWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="导出到外置图库" Width="690" Height="620"
+        WindowStartupLocation="CenterOwner" ResizeMode="NoResize" ShowInTaskbar="False"
+        Style="{StaticResource AppWindow}" Closing="Window_Closing">
+    <Grid>
+        <Border x:Name="FormRoot" Padding="24">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <ScrollViewer Grid.Row="0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                    <StackPanel>
+                <TextBlock Text="导出到外置图库" FontSize="20" FontWeight="Medium"
+                           Foreground="{DynamicResource TextPrimaryBrush}" />
+                <TextBlock Style="{StaticResource SecondaryText}" Margin="0,7,0,0" TextWrapping="Wrap"
+                           Text="把当前 UID 的内置图库导出到外置图库。内置图片不会在界面中显示；导出会复制 .cache / .tn / .up，并把解码后的原图、缩略图、预览写入外置的「已还原」。" />
+
+                <Border Style="{StaticResource CardPanel}" Margin="0,16,0,0" Padding="16,12">
+                    <StackPanel>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="内置图库编号" Style="{StaticResource SecondaryText}" />
+                            <TextBlock x:Name="BuiltInCountText" Grid.Column="1" FontWeight="Medium"
+                                       Foreground="{DynamicResource TextPrimaryBrush}" />
+                        </Grid>
+                        <Grid Margin="0,8,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="外置图库编号" Style="{StaticResource SecondaryText}" />
+                            <TextBlock x:Name="ExternalCountText" Grid.Column="1" FontWeight="Medium"
+                                       Foreground="{DynamicResource TextPrimaryBrush}" />
+                        </Grid>
+                        <Grid Margin="0,8,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="外置已存在（重复）" Style="{StaticResource SecondaryText}" />
+                            <TextBlock x:Name="DuplicateCountText" Grid.Column="1" FontWeight="Medium"
+                                       Foreground="{DynamicResource TextPrimaryBrush}" />
+                        </Grid>
+                        <Grid Margin="0,8,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="外置没有（新增）" Style="{StaticResource SecondaryText}" />
+                            <TextBlock x:Name="NewCountText" Grid.Column="1" FontWeight="Medium"
+                                       Foreground="{DynamicResource TextPrimaryBrush}" />
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
+                <Grid Margin="0,16,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="105" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <TextBlock Text="导出范围" Style="{StaticResource SecondaryText}" VerticalAlignment="Center" />
+                    <ComboBox x:Name="ScopeCombo" Grid.Column="1" HorizontalAlignment="Left" Width="230"
+                              SelectionChanged="Options_Changed" />
+                    <TextBlock Grid.Row="1" Text="重复编号" Style="{StaticResource SecondaryText}"
+                               VerticalAlignment="Center" Margin="0,10,0,0" />
+                    <ComboBox x:Name="CollisionCombo" Grid.Row="1" Grid.Column="1" HorizontalAlignment="Left"
+                              Width="230" Margin="0,10,0,0" SelectionChanged="Options_Changed" />
+                    <TextBlock Grid.Row="2" Text="导出完成后" Style="{StaticResource SecondaryText}"
+                               VerticalAlignment="Center" Margin="0,10,0,0" />
+                    <ComboBox x:Name="DeleteCombo" Grid.Row="2" Grid.Column="1" HorizontalAlignment="Left"
+                              Width="230" Margin="0,10,0,0" SelectionChanged="Options_Changed" />
+                </Grid>
+
+                <Border x:Name="OverwriteWarningBox" Background="{DynamicResource WarningSoftBrush}" CornerRadius="9"
+                        Padding="12,9" Margin="0,14,0,0" Visibility="Collapsed">
+                    <TextBlock Text="覆盖会用内置图库的附属文件替换外置同编号文件，并重新写入解码图片。内置图片通常清晰度较低，覆盖前请确认。"
+                               Foreground="{DynamicResource WarningBrush}" FontSize="12" TextWrapping="Wrap"
+                               LineHeight="19" />
+                </Border>
+
+                <TextBlock x:Name="DeleteModeNote" Style="{StaticResource MutedText}" Margin="0,10,0,0"
+                           TextWrapping="Wrap" />
+                <TextBlock x:Name="PlanText" Style="{StaticResource SecondaryText}" Margin="0,10,0,0"
+                           TextWrapping="Wrap" LineHeight="20" />
+
+                <StackPanel x:Name="ProgressPanel" Margin="0,14,0,0" Visibility="Collapsed">
+                    <TextBlock x:Name="ProgressText" Style="{StaticResource SecondaryText}" />
+                    <ProgressBar x:Name="OperationProgress" Margin="0,8,0,0" />
+                </StackPanel>
+
+                    </StackPanel>
+                </ScrollViewer>
+                <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,16,0,0">
+                    <Button x:Name="CancelButton" Content="取消" Style="{StaticResource SecondaryButton}"
+                            MinWidth="84" Click="Cancel_Click" IsCancel="True" />
+                    <Button x:Name="StartButton" Content="开始导出" Style="{StaticResource PrimaryButton}"
+                            MinWidth="106" Margin="8,0,0,0" Click="Start_Click" />
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <Border x:Name="ResultOverlay" Background="{DynamicResource WindowBackgroundBrush}"
+                Visibility="Collapsed">
+            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="480">
+                <Border Width="64" Height="64" CornerRadius="18" Background="{DynamicResource SuccessSoftBrush}"
+                        HorizontalAlignment="Center">
+                    <TextBlock Text="&#xE73E;" FontFamily="{StaticResource IconFont}" FontSize="27"
+                               HorizontalAlignment="Center" VerticalAlignment="Center"
+                               Foreground="{DynamicResource SuccessBrush}" />
+                </Border>
+                <TextBlock Text="导出完成" FontSize="19" FontWeight="Medium" HorizontalAlignment="Center"
+                           Margin="0,16,0,0" Foreground="{DynamicResource TextPrimaryBrush}" />
+                <TextBlock x:Name="ResultText" Style="{StaticResource SecondaryText}" TextWrapping="Wrap"
+                           TextAlignment="Center" LineHeight="21" Margin="0,9,0,0" />
+                <Button x:Name="ResultDoneButton" Content="完成" Style="{StaticResource PrimaryButton}"
+                        MinWidth="96" HorizontalAlignment="Center" Margin="0,20,0,0"
+                        Click="ResultDone_Click" />
+            </StackPanel>
+        </Border>
+    </Grid>
+</Window>

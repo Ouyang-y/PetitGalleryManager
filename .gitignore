@@ -1,0 +1,29 @@
+# Visual Studio / MSBuild
+bin/
+obj/
+.vs/
+*.user
+*.suo
+*.userprefs
+*.pdb
+
+# .NET CLI local state
+.dotnet-cli/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+
+# Local development output
+debug.log
+sample/
+/dist/
+
+# OS files
+.DS_Store
+Thumbs.db
+*.tmp
+
+# Public release assets are distributed separately
+/release/

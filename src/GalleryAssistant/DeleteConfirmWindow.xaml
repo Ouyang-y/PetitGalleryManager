@@ -1,0 +1,46 @@
+<Window x:Class="GalleryAssistant.DeleteConfirmWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="确认删除" Width="580" SizeToContent="Height"
+        WindowStartupLocation="CenterOwner" ResizeMode="NoResize" ShowInTaskbar="False"
+        Style="{StaticResource AppWindow}" Closing="Window_Closing">
+    <Border Padding="24">
+        <StackPanel>
+            <TextBlock x:Name="TitleText" FontSize="17" FontWeight="Medium"
+                       Foreground="{DynamicResource TextPrimaryBrush}" TextWrapping="Wrap" />
+            <TextBlock x:Name="DescriptionText" Style="{StaticResource SecondaryText}" Margin="0,10,0,0"
+                       TextWrapping="Wrap" LineHeight="21" />
+
+            <Border Background="{DynamicResource SurfaceAltBrush}" CornerRadius="10" Padding="14,11"
+                    Margin="0,16,0,0">
+                <StackPanel>
+                    <TextBlock x:Name="FileCountText" Style="{StaticResource SecondaryText}" />
+                    <Grid Margin="0,12,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="删除方式" Style="{StaticResource SecondaryText}" VerticalAlignment="Center" />
+                        <ComboBox x:Name="ModeCombo" Grid.Column="1" Width="160"
+                                  SelectionChanged="ModeCombo_SelectionChanged" />
+                    </Grid>
+                    <TextBlock x:Name="PermanentWarning" Text="永久删除的文件不会进入回收站，无法恢复。"
+                               Foreground="{DynamicResource WarningBrush}" FontSize="12" TextWrapping="Wrap"
+                               Margin="0,10,0,0" Visibility="Collapsed" />
+                </StackPanel>
+            </Border>
+
+            <StackPanel x:Name="ProgressPanel" Margin="0,16,0,0" Visibility="Collapsed">
+                <TextBlock x:Name="ProgressText" Style="{StaticResource SecondaryText}" />
+                <ProgressBar x:Name="DeleteProgress" Margin="0,8,0,0" />
+            </StackPanel>
+
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,22,0,0">
+                <Button x:Name="CancelButton" Content="取消" Style="{StaticResource SecondaryButton}"
+                        MinWidth="84" Click="Cancel_Click" IsCancel="True" />
+                <Button x:Name="DeleteButton" Content="删除" Style="{StaticResource DangerButton}"
+                        MinWidth="92" Margin="8,0,0,0" Click="Delete_Click" />
+            </StackPanel>
+        </StackPanel>
+    </Border>
+</Window>
