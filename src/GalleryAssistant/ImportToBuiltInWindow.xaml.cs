@@ -20,7 +20,7 @@ namespace GalleryAssistant
         private readonly LogService _log;
         private BuiltInLibrarySnapshot _builtInSnapshot;
         private HashSet<string> _builtInIds;
-        private int _remaining;
+        private string _capacityWarning;
         private int _newCount;
         private int _duplicateCount;
         private bool _busy;
@@ -51,39 +51,25 @@ namespace GalleryAssistant
         {
             _builtInSnapshot = LibraryScanner.ScanBuiltIn(_gameRoot, _uid);
             _builtInIds = new HashSet<string>(_builtInSnapshot.Ids, StringComparer.OrdinalIgnoreCase);
-            _remaining = Math.Max(0, 100 - _builtInSnapshot.Count);
+            var capacity = _builtInSnapshot.Capacity;
+            _capacityWarning = capacity.Check(_selectedItems.Where(i => !_builtInIds.Contains(i.Id)));
             _duplicateCount = _selectedItems.Count(i => _builtInIds.Contains(i.Id));
             _newCount = _selectedItems.Count - _duplicateCount;
 
             SelectedCountText.Text = _selectedItems.Count.ToString();
-            BuiltInCountText.Text = _builtInSnapshot.Count + " / 100";
-            RemainingCountText.Text = _remaining.ToString();
+            BuiltInCountText.Text = capacity.Summary;
+            RemainingCountText.Text = capacity.FreeText;
             DuplicateCountText.Text = _duplicateCount.ToString();
             NewCountText.Text = _newCount.ToString();
 
-            bool full = _builtInSnapshot.Count >= 100;
-            string warning = null;
-            if (full)
-            {
-                warning = "内置图库已有 " + _builtInSnapshot.Count +
-                          " 个编号（上限 100），禁止导入。即使所选编号全部已存在于内置图库，也不能执行导入。";
-            }
-            else if (_newCount == 0)
-            {
-                warning = "所选编号全部已存在于内置图库，没有新增编号需要导入。";
-            }
-            else if (_newCount > _remaining)
-            {
-                warning = "本次新增 " + _newCount + " 个编号，但内置图库只剩 " + _remaining +
-                          " 个位置，超出 " + (_newCount - _remaining) +
-                          " 个。继续导入时需要先取消勾选多出的新增图片。";
-            }
+            bool full = capacity.Full;
+            string warning = _newCount == 0 ? "所选编号均已存在，没有新增图片。" : _capacityWarning;
             WarningBox.Visibility = string.IsNullOrEmpty(warning) ? Visibility.Collapsed : Visibility.Visible;
             WarningText.Text = warning ?? string.Empty;
 
             bool canStart = !full && _newCount > 0;
             StartButton.IsEnabled = canStart;
-            StartButton.Content = (_newCount > _remaining && !full) ? "继续导入…" : "开始导入";
+            StartButton.Content = (_capacityWarning != null && !full) ? "继续导入…" : "开始导入";
         }
 
         private async void Start_Click(object sender, RoutedEventArgs e)
@@ -91,22 +77,19 @@ namespace GalleryAssistant
             if (_busy) return;
             // Re-read the built-in folder so the 100-id rule is enforced on current data.
             RefreshBuiltInState();
-            if (_builtInSnapshot.Count >= 100 || _newCount == 0)
+            if (_builtInSnapshot.Capacity.Full || _newCount == 0)
             {
                 return;
             }
 
             List<GalleryItem> itemsToImport = _selectedItems;
-            if (_newCount > _remaining)
+            if (_capacityWarning != null)
             {
                 var prompt = new ConfirmPromptWindow(this, "超出内置图库容量",
-                    "本次选中有 " + _newCount + " 个内置图库没有的编号，但内置图库只剩 " + _remaining +
-                    " 个位置，超出 " + (_newCount - _remaining) +
-                    " 个。\n\n继续导入会选择需要取消勾选的图片；终止则不会修改任何文件。",
-                    "继续导入", "终止");
+                    _capacityWarning + "请取消勾选超出容量的图片。", "继续导入", "终止");
                 if (prompt.ShowDialog() != true) return;
 
-                var trim = new ImportTrimWindow(this, _selectedItems, _builtInIds, _remaining);
+                var trim = new ImportTrimWindow(this, _selectedItems, _builtInIds, _builtInSnapshot.Capacity);
                 if (trim.ShowDialog() != true || trim.SelectedItems == null) return;
                 itemsToImport = trim.SelectedItems;
                 int trimmedNew = itemsToImport
@@ -117,12 +100,6 @@ namespace GalleryAssistant
                 {
                     MessageBox.Show(this, "没有勾选任何新增编号，已取消导入。", "星布谷地外置图库管理",
                         MessageBoxButton.OK, MessageBoxImage.Information);
-                    return;
-                }
-                if (trimmedNew > _remaining)
-                {
-                    MessageBox.Show(this, "仍有 " + (trimmedNew - _remaining) + " 张新增图片超出内置容量，请重新选择。",
-                        "星布谷地外置图库管理", MessageBoxButton.OK, MessageBoxImage.Information);
                     return;
                 }
             }
@@ -159,9 +136,13 @@ namespace GalleryAssistant
                     ProgressText.Text = "正在导入 " + p.Done + " / " + p.Total + "…";
                 });
                 ImportToBuiltInResult result = await Task.Run(() =>
-                    LibraryTransferService.ImportToBuiltIn(itemsToImport, builtInDir,
-                        new HashSet<string>(_builtInIds, StringComparer.OrdinalIgnoreCase),
-                        progress, CancellationToken.None));
+                {
+                    var latest = LibraryScanner.ScanBuiltIn(_gameRoot, _uid);
+                    if (!string.Equals(latest.UidDir, builtInDir, StringComparison.OrdinalIgnoreCase))
+                        throw new InvalidOperationException("游戏目录已变化，请刷新图库。");
+                    return LibraryTransferService.ImportToBuiltIn(itemsToImport, builtInDir,
+                        latest.Ids, progress, CancellationToken.None, latest.Capacity);
+                });
                 Result = result;
                 Completed = true;
                 _busy = false;

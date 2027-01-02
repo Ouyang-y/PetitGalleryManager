@@ -78,6 +78,27 @@ namespace GalleryAssistant.Models
         public bool HasAllCompanions { get { return HasCache && HasTn && HasUp; } }
         public bool IsCompleteExternal { get { return HasAllImages && HasAllCompanions; } }
 
+        private AlbumKind _album;
+        public AlbumKind Album
+        {
+            get => _album;
+            set
+            {
+                if (_album == value) return;
+                _album = value;
+                OnPropertyChanged();
+                OnPropertyChanged(nameof(AlbumLabel));
+                OnPropertyChanged(nameof(AlbumTitle));
+                OnPropertyChanged(nameof(IsShared));
+                OnPropertyChanged(nameof(ToolTipText));
+            }
+        }
+        public bool IsShared => Album == AlbumKind.Shared || Album == AlbumKind.SharedEstimated;
+        public string AlbumLabel => Album == AlbumKind.Unknown ? "待确认" :
+            (IsShared ? "分享" : "本地") +
+            (Album == AlbumKind.LocalEstimated || Album == AlbumKind.SharedEstimated ? " · 推断" : "");
+        public string AlbumTitle => Id + "  ·  " + AlbumLabel;
+
         public bool IsCleanup { get; set; }
         public bool HasExternalCopy { get; set; }
         public string RelationLabel => IsCleanup ? (HasExternalCopy ? "外置已有" : "外置没有") : "已内置";
@@ -263,7 +284,7 @@ namespace GalleryAssistant.Models
         {
             get
             {
-                var lines = new List<string> { "编号：" + Id };
+                var lines = new List<string> { "编号：" + Id, "相册：" + AlbumLabel + "（右键修改本机标签）" };
                 if (IsCleanup) lines.Add(HasExternalCopy ? "显示外置副本" : HasAnyImage ? "显示内置缓存" : "尚无可用预览");
                 lines.Add("原图：" + (HasOriginal ? OriginalPath : "缺失"));
                 lines.Add("缩略图：" + (HasThumbnail ? ThumbnailPath : "缺失"));

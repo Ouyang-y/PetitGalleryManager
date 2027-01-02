@@ -1,7 +1,7 @@
 <Window x:Class="GalleryAssistant.ImportToBuiltInWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="导入到内置图库" Width="660" Height="520"
+        Title="导入到内置图库" Width="660" Height="570"
         WindowStartupLocation="CenterOwner" ResizeMode="NoResize" ShowInTaskbar="False"
         Style="{StaticResource AppWindow}" Closing="Window_Closing">
     <Grid>
@@ -37,7 +37,7 @@
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
-                            <TextBlock Text="剩余位置" Style="{StaticResource SecondaryText}" />
+                            <TextBlock Text="可用位置" Style="{StaticResource SecondaryText}" />
                             <TextBlock x:Name="RemainingCountText" Grid.Column="1" FontWeight="Medium"
                                        Foreground="{DynamicResource TextPrimaryBrush}" />
                         </Grid>
@@ -69,7 +69,7 @@
                 </Border>
 
                 <TextBlock Style="{StaticResource SecondaryText}" Margin="0,12,0,0" TextWrapping="Wrap" LineHeight="21"
-                           Text="导入不会覆盖内置图库已有编号，以内置图库数据为准；外置文件不会被移动或删除。游戏运行中可能重写内置缓存，建议先退出游戏再导入。" />
+                           Text="按本机标签分别估算容量，待确认照片在两类各预留一个位置。标签不改变游戏分类，实际归属以游戏为准。建议退出游戏再导入。" />
 
                 <StackPanel x:Name="ProgressPanel" Margin="0,16,0,0" Visibility="Collapsed">
                     <TextBlock x:Name="ProgressText" Style="{StaticResource SecondaryText}" />

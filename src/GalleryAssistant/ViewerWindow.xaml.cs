@@ -76,7 +76,7 @@ namespace GalleryAssistant
         {
             GalleryItem item = CurrentItem;
             if (item == null) return;
-            TitleText.Text = item.Id;
+            TitleText.Text = item.AlbumTitle;
             IndexText.Text = (_index + 1).ToString("N0") + " / " + _items.Count.ToString("N0");
             Title = "预览 · " + item.Id;
             SourceOriginalRadio.IsEnabled = item.HasOriginal;

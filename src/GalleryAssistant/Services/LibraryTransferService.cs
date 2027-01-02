@@ -64,14 +64,14 @@ namespace GalleryAssistant.Services
         /// </summary>
         public static ImportToBuiltInResult ImportToBuiltIn(IList<GalleryItem> selectedItems,
             string builtInUidDir, ISet<string> existingBuiltInIds,
-            IProgress<LibraryOperationProgress> progress, CancellationToken token)
+            IProgress<LibraryOperationProgress> progress, CancellationToken token, AlbumCapacity capacity = null)
         {
             if (string.IsNullOrEmpty(builtInUidDir)) throw new InvalidOperationException("内置图库目录无效。");
             var result = new ImportToBuiltInResult();
             var existing = new HashSet<string>(
                 existingBuiltInIds ?? Enumerable.Empty<string>(), StringComparer.OrdinalIgnoreCase);
-            if (existing.Count >= 100)
-                throw new InvalidOperationException("内置图库编号数已达到 100 上限，禁止导入。");
+            capacity = capacity ?? new AlbumCapacity(existing.Select(id => AlbumKind.Unknown));
+            if (capacity.Full) throw new InvalidOperationException("两类均无可用位置，请先核对待确认标签。");
 
             var distinct = new List<GalleryItem>();
             var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -80,9 +80,8 @@ namespace GalleryAssistant.Services
                 if (item != null && !string.IsNullOrEmpty(item.Id) && seen.Add(item.Id)) distinct.Add(item);
             }
 
-            int newIdCount = distinct.Count(i => !existing.Contains(i.Id));
-            if (existing.Count + newIdCount > 100)
-                throw new InvalidOperationException("导入后会超过内置图库 100 个编号的上限。");
+            var warning = capacity.Check(distinct.Where(i => !existing.Contains(i.Id)));
+            if (warning != null) throw new InvalidOperationException(warning);
 
             Directory.CreateDirectory(builtInUidDir);
             var state = new LibraryOperationProgress { Total = distinct.Count };

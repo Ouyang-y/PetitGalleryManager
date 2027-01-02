@@ -319,10 +319,10 @@ namespace GalleryAssistant.ViewModels
             }
         }
 
-        public string BuiltInCountText { get { return "内置 " + _builtInCount + " / 100"; } }
+        public string BuiltInCountText { get { return BuiltInData?.Capacity.Summary ?? "本地 0/100   分享 0/100"; } }
         public string ExternalCountText { get { return "外置 " + _externalCount; } }
         public string TotalCountText { get { return "总数 " + _totalCount; } }
-        public bool BuiltInFull { get { return _builtInCount >= 100; } }
+        public bool BuiltInFull { get { return BuiltInData?.Capacity.Full ?? false; } }
         public string SelectionText { get { return _selectedCount > 0 ? "已选 " + _selectedCount + " 张" : "未选择"; } }
 
         public string CleanupSelectionText
@@ -393,7 +393,7 @@ namespace GalleryAssistant.ViewModels
             {
                 if (_allItems.Count > 0)
                 {
-                    if (!string.IsNullOrWhiteSpace(_searchText) ||
+                    if (_albumFilter != 0 || !string.IsNullOrWhiteSpace(_searchText) ||
                         !string.Equals(_externalBuiltInFilter, "All", StringComparison.OrdinalIgnoreCase))
                     {
                         return "试试换个搜索词，或者把筛选切回「全部」。";
@@ -405,7 +405,7 @@ namespace GalleryAssistant.ViewModels
         }
 
         public bool CanExportToExternal { get { return !_isLoading && !_isBusy && _builtInCount > 0; } }
-        public bool CanImportToBuiltIn { get { return !_isLoading && !_isBusy && _selectedCount > 0 && _builtInCount < 100; } }
+        public bool CanImportToBuiltIn { get { return !_isLoading && !_isBusy && _selectedCount > 0 && !BuiltInFull; } }
         public bool CanExportZip { get { return !_isLoading && !_isBusy && _externalCount > 0; } }
         public bool CanDeleteSelected { get { return !_isLoading && !_isBusy && _selectedCount > 0; } }
         public bool CanDeleteCleanup { get { return !_isLoading && !_isBusy && _cleanupSelectedCount > 0; } }
@@ -543,7 +543,7 @@ namespace GalleryAssistant.ViewModels
 
         public void ApplyFilter()
         {
-            IEnumerable<GalleryItem> query = _allItems;
+            IEnumerable<GalleryItem> query = _allItems.Where(MatchesAlbum);
             if (!string.IsNullOrWhiteSpace(_searchText))
             {
                 string term = _searchText.Trim();
@@ -602,7 +602,7 @@ namespace GalleryAssistant.ViewModels
             // The card has independent selection. Deletion always uses the original entry.
             entry.Card = new GalleryItem(entry.Id)
             {
-                Uid = entry.Uid, IsCleanup = true, HasExternalCopy = entry.DuplicateInExternal,
+                Uid = entry.Uid, Album = entry.Album, IsCleanup = true, HasExternalCopy = entry.DuplicateInExternal,
                 IsSelected = selected, OriginalPath = source?.OriginalPath,
                 ThumbnailPath = source?.ThumbnailPath, PreviewPath = source?.PreviewPath,
                 OriginalSize = source?.OriginalSize ?? 0, ThumbnailSize = source?.ThumbnailSize ?? 0,
@@ -610,6 +610,42 @@ namespace GalleryAssistant.ViewModels
                 CachePath = source?.CachePath, TnPath = source?.TnPath, UpPath = source?.UpPath
             };
             entry.Card.PropertyChanged += OnCleanupItemPropertyChanged;
+        }
+
+        private int _albumFilter;
+        public int AlbumFilter
+        {
+            get => _albumFilter;
+            set
+            {
+                if (value < 0 || value == _albumFilter) return;
+                _albumFilter = value;
+                OnPropertyChanged();
+                ApplyFilter();
+                ApplyCleanupFilter();
+            }
+        }
+
+        private bool MatchesAlbum(GalleryItem item)
+        {
+            if (_albumFilter == 1) return !item.IsShared && item.Album != AlbumKind.Unknown;
+            if (_albumFilter == 2) return item.IsShared;
+            if (_albumFilter == 3) return item.Album == AlbumKind.Unknown;
+            return true;
+        }
+
+        public void UpdateAlbum(string id, AlbumKind kind)
+        {
+            foreach (var item in _allItems.Where(i => i.Id == id)) item.Album = kind;
+            foreach (var entry in _allCleanupItems.Where(i => i.Id == id))
+            {
+                entry.Album = kind;
+                entry.Card.Album = kind;
+            }
+            if (_albumFilter != 0) { ApplyFilter(); ApplyCleanupFilter(); }
+            OnPropertyChanged(nameof(BuiltInCountText));
+            OnPropertyChanged(nameof(BuiltInFull));
+            NotifyActionStates();
         }
 
         public void ApplyPreviews(ExternalLibrarySnapshot cache)
@@ -633,7 +669,7 @@ namespace GalleryAssistant.ViewModels
 
         public void ApplyCleanupFilter()
         {
-            IEnumerable<BuiltInEntry> query = _allCleanupItems;
+            IEnumerable<BuiltInEntry> query = _allCleanupItems.Where(e => MatchesAlbum(e.Card));
             if (!string.IsNullOrWhiteSpace(_searchText))
             {
                 string term = _searchText.Trim();

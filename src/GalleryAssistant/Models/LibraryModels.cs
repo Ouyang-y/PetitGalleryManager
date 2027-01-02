@@ -4,8 +4,48 @@ using System.Linq;
 
 namespace GalleryAssistant.Models
 {
+    public enum AlbumKind { Unknown, Local, Shared, LocalEstimated, SharedEstimated }
+
+    public sealed class AlbumCapacity
+    {
+        public const int Limit = 100;
+        public int Local { get; }
+        public int Shared { get; }
+        public int Unknown { get; }
+        public int Estimated { get; }
+        public int LocalFree => Math.Max(0, Limit - Local - Unknown);
+        public int SharedFree => Math.Max(0, Limit - Shared - Unknown);
+        public bool Full => LocalFree == 0 && SharedFree == 0;
+        public string Summary => $"本地 {Local}/100   分享 {Shared}/100" +
+            (Unknown > 0 ? $"   待确认 {Unknown}" : "") + (Estimated > 0 ? "（含推断）" : "");
+        public string FreeText => $"本地 {LocalFree}   分享 {SharedFree}";
+
+        public AlbumCapacity(IEnumerable<AlbumKind> kinds)
+        {
+            foreach (var kind in kinds)
+            {
+                if (kind == AlbumKind.LocalEstimated || kind == AlbumKind.SharedEstimated) Estimated++;
+                if (kind == AlbumKind.Local || kind == AlbumKind.LocalEstimated) Local++;
+                else if (kind == AlbumKind.Shared || kind == AlbumKind.SharedEstimated) Shared++;
+                else Unknown++;
+            }
+        }
+
+        public string Check(IEnumerable<GalleryItem> added)
+        {
+            var need = new AlbumCapacity(added.Select(i => i.Album));
+            int local = Math.Max(0, need.Local + need.Unknown - LocalFree);
+            int shared = Math.Max(0, need.Shared + need.Unknown - SharedFree);
+            if (local + shared == 0) return null;
+            return (local > 0 ? $"本地超出 {local} 张。 " : "") +
+                   (shared > 0 ? $"分享超出 {shared} 张。 " : "") +
+                   (need.Unknown + Unknown > 0 ? "待确认照片在两类各预留一个位置，可右键校正。" : "");
+        }
+    }
+
     public sealed class BuiltInEntry
     {
+        public AlbumKind Album { get; set; }
         public GalleryItem Card { get; set; }
         public bool DuplicateInExternal { get; set; }
 
@@ -60,6 +100,8 @@ namespace GalleryAssistant.Models
         public string UidDir { get; set; }
         public List<BuiltInEntry> Entries { get; set; }
         public HashSet<string> Ids { get; set; }
+
+        public AlbumCapacity Capacity => new AlbumCapacity(Entries.Select(i => i.Album));
 
         public BuiltInLibrarySnapshot()
         {

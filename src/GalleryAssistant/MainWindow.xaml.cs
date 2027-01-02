@@ -243,6 +243,7 @@ namespace GalleryAssistant
             string gameRoot = _vm.GameRoot;
             if (!string.Equals(_lastLoadedUid, uid, StringComparison.OrdinalIgnoreCase))
             {
+                _vm.AlbumFilter = 0;
                 _vm.SearchText = string.Empty;
             }
 
@@ -301,10 +302,7 @@ namespace GalleryAssistant
                 string summary = "UID " + uid + " 已加载：内置 " + counts.BuiltIn + "，外置 " +
                                  counts.External + "，总数 " + counts.Total + "。";
                 _log.Success(summary);
-                if (counts.BuiltIn > 100)
-                {
-                    _log.Warning("内置图库有 " + counts.BuiltIn + " 个唯一编号，超过 100；导入到内置图库已禁用。");
-                }
+                _log.Success(result.BuiltIn.Capacity.Summary);
                 StatusText.Text = "UID " + uid + " · 内置 " + counts.BuiltIn + " · 外置 " +
                                   counts.External + " · 总数 " + counts.Total;
                 UpdateNavigationState();
@@ -705,6 +703,20 @@ namespace GalleryAssistant
 
         // ---------------- Selection ----------------
 
+        private void SetAlbum_Click(object sender, RoutedEventArgs e)
+        {
+            var menu = (MenuItem)sender;
+            if (!(menu.DataContext is GalleryItem item) || !_vm.CanRefresh || item.Uid != _vm.SelectedUid) return;
+            if (!Enum.TryParse(menu.Tag.ToString(), out AlbumKind kind)) return;
+            try
+            {
+                AlbumLabels.Save(item.Uid, item.Id, kind);
+                _vm.UpdateAlbum(item.Id, kind);
+                StatusText.Text = item.AlbumTitle + " · 仅更新本机标签";
+            }
+            catch (Exception ex) { MessageBox.Show(this, ex.Message, "保存相册标签失败"); }
+        }
+
         private void Card_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
         {
             var card = sender as FrameworkElement;
@@ -901,7 +913,7 @@ namespace GalleryAssistant
 
         private void ImportToBuiltIn_Click(object sender, RoutedEventArgs e)
         {
-            if (!IsConfigured || _vm.BuiltInCount >= 100) return;
+            if (!IsConfigured || _vm.BuiltInFull) return;
             List<GalleryItem> selected = _vm.SelectedItems;
             if (selected.Count == 0) return;
             var window = new ImportToBuiltInWindow(this, _settings, _vm.ExternalRoot, _vm.GameRoot,
@@ -1216,7 +1228,7 @@ namespace GalleryAssistant
                                 : new ImageBrush(images[i].Image) { Stretch = Stretch.UniformToFill };
                             var label = (TextBlock)card.Children[1];
                             label.Foreground = (Brush)FindResource(items[i].IsSelected ? "AccentBrush" : "TextPrimaryBrush");
-                            label.Text = items[i].Id + (images[i].Image == null ? " · 暂无预览" : "");
+                            label.Text = items[i].AlbumTitle + (images[i].Image == null ? " · 暂无预览" : "");
                         }
                         for (int i = items.Count; i < canvas.Children.Count; ++i)
                             canvas.Children[i].Visibility = Visibility.Collapsed;

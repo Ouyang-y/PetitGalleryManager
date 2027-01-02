@@ -19,6 +19,7 @@ namespace CoreTests
             TestLayoutAndCounting();
             TestAutoDecode();
             TestImport();
+            TestAlbumCapacity();
             TestExport();
             TestCleanupFlags();
             TestBuiltInPreview();
@@ -162,6 +163,55 @@ namespace CoreTests
             File.WriteAllBytes(Path.Combine(builtInDir, id + ".cache"), Encrypt(FakePng("orig-" + id), uid));
             if (all) File.WriteAllBytes(Path.Combine(builtInDir, id + ".tn"), Encrypt(FakeJpeg("thumb-" + id), uid));
             if (all) File.WriteAllBytes(Path.Combine(builtInDir, id + ".up"), Encrypt(FakeJpeg("prev-" + id), uid));
+        }
+
+        private static void TestAlbumCapacity()
+        {
+            var kinds = Enumerable.Repeat(AlbumKind.LocalEstimated, 87)
+                .Concat(Enumerable.Repeat(AlbumKind.Shared, 43));
+            var cap = new AlbumCapacity(kinds);
+            Check("separate album counts", cap.LocalFree == 13 && cap.SharedFree == 57 && !cap.Full);
+            var local = new GalleryItem("a") { Album = AlbumKind.Local };
+            var shared = new GalleryItem("b") { Album = AlbumKind.SharedEstimated };
+            Check("both limits inclusive", cap.Check(Enumerable.Repeat(local, 13).Concat(Enumerable.Repeat(shared, 57))) == null);
+            Check("local overflow", cap.Check(Enumerable.Repeat(local, 14)) != null);
+            Check("share overflow", cap.Check(Enumerable.Repeat(shared, 58)) != null);
+            var fullLocal = new AlbumCapacity(Enumerable.Repeat(AlbumKind.Local, 100));
+            Check("full local leaves shared available", !fullLocal.Full && fullLocal.Check(new[] { shared }) == null);
+            Check("unknown reserves both", fullLocal.Check(new[] { new GalleryItem("c") }) != null);
+            var root = NewTempDir();
+            var old = Environment.GetEnvironmentVariable("GALLERY_SETTINGS_DIR");
+            try
+            {
+                Environment.SetEnvironmentVariable("GALLERY_SETTINGS_DIR", root);
+                var lib = MakeLibrary(root);
+                WriteBuiltInItem(Path.Combine(lib.ph, lib.uid), "1", lib.uidValue);
+                WriteExternalItem(Path.Combine(lib.external, lib.uid), "1", lib.uidValue, true);
+                AlbumLabels.Save(lib.uid, "1", AlbumKind.Shared);
+                var vm = new GalleryAssistant.ViewModels.MainViewModel(null, null);
+                vm.SetData(LibraryScanner.ScanExternal(lib.external, lib.uid), LibraryScanner.ScanBuiltIn(lib.game, lib.uid));
+                vm.AlbumFilter = 2;
+                Check("shared filter on both pages", vm.VisibleItems.Single().IsShared && vm.CleanupVisibleItems.Single().IsShared);
+                vm.UpdateAlbum("1", AlbumKind.Local);
+                Check("correction updates both filters", vm.VisibleItems.Count == 0 && vm.CleanupVisibleItems.Count == 0 && vm.BuiltInData.Capacity.Local == 1);
+                Check("UID isolation", AlbumLabels.Read("987654321").Count == 0);
+                AlbumLabels.Save(lib.uid, "1", AlbumKind.Unknown);
+                Check("clear album label", AlbumLabels.Read(lib.uid).Count == 0);
+                var extDir = Path.Combine(lib.external, lib.uid);
+                WriteExternalItem(extDir, "2", lib.uidValue, true);
+                var extra = LibraryScanner.ScanExternal(lib.external, lib.uid).Items.Single(i => i.Id == "2");
+                extra.Album = AlbumKind.Shared;
+                var existing = new HashSet<string>(Enumerable.Range(100, 130).Select(n => n.ToString()));
+                var target = Path.Combine(lib.ph, lib.uid);
+                var imported = LibraryTransferService.ImportToBuiltIn(new[] { extra }, target, existing, null,
+                    CancellationToken.None, cap);
+                Check("import above 100 combined", imported.ImportedIds == 1 && File.Exists(Path.Combine(target, "2.tn")));
+            }
+            finally
+            {
+                Environment.SetEnvironmentVariable("GALLERY_SETTINGS_DIR", old);
+                Directory.Delete(root, true);
+            }
         }
 
         private static void TestImport()

@@ -16,6 +16,7 @@
     <Compile Include="..\..\src\GalleryAssistant\Services\LibraryPaths.cs" Link="Services\LibraryPaths.cs" />
     <Compile Include="..\..\src\GalleryAssistant\Services\XorCrypto.cs" Link="Services\XorCrypto.cs" />
     <Compile Include="..\..\src\GalleryAssistant\Services\LibraryScanner.cs" Link="Services\LibraryScanner.cs" />
+    <Compile Include="..\..\src\GalleryAssistant\Services\AlbumLabels.cs" Link="Services\AlbumLabels.cs" />
     <Compile Include="..\..\src\GalleryAssistant\Services\LibraryService.cs" Link="Services\LibraryService.cs" />
     <Compile Include="..\..\src\GalleryAssistant\Services\BuiltInPreviewCache.cs" Link="Services\BuiltInPreviewCache.cs" />
     <Compile Include="..\..\src\GalleryAssistant\ViewModels\MainViewModel.cs" Link="ViewModels\MainViewModel.cs" />

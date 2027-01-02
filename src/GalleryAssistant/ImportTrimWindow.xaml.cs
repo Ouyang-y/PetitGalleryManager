@@ -15,14 +15,14 @@ namespace GalleryAssistant
     public partial class ImportTrimWindow : Window
     {
         private readonly ObservableCollection<TrimItem> _items = new ObservableCollection<TrimItem>();
-        private readonly int _remainingSlots;
+        private readonly AlbumCapacity _capacity;
         private readonly HashSet<string> _builtInIds;
 
-        public ImportTrimWindow(Window owner, IList<GalleryItem> items, ISet<string> builtInIds, int remainingSlots)
+        public ImportTrimWindow(Window owner, IList<GalleryItem> items, ISet<string> builtInIds, AlbumCapacity capacity)
         {
             InitializeComponent();
             if (owner != null) Owner = owner;
-            _remainingSlots = Math.Max(0, remainingSlots);
+            _capacity = capacity;
             _builtInIds = new HashSet<string>(builtInIds ?? Enumerable.Empty<string>(),
                 StringComparer.OrdinalIgnoreCase);
             foreach (GalleryItem item in items ?? new List<GalleryItem>())
@@ -52,25 +52,17 @@ namespace GalleryAssistant
         private void UpdateSummary()
         {
             int selectedNew = _items.Count(i => !i.IsDuplicate && i.IsSelected);
-            int over = Math.Max(0, selectedNew - _remainingSlots);
-            CurrentSummaryText.Text = "当前新增已勾选 " + selectedNew + " 张";
-            SlotSummaryText.Text = "内置剩余 " + _remainingSlots + " 个位置";
-            if (over > 0)
-            {
-                HintText.Text = "内置图库只剩 " + _remainingSlots + " 个位置，还需要取消勾选 " + over +
-                                " 张新增图片。已在内置图库的编号会自动跳过，不占新增数量。";
-            }
-            else
-            {
-                HintText.Text = "数量已满足导入条件。内置已有编号会自动跳过，不会覆盖内置数据。";
-            }
-            ImportButton.IsEnabled = selectedNew > 0 && over == 0;
+            var warning = _capacity.Check(_items.Where(i => !i.IsDuplicate && i.IsSelected).Select(i => i.Item));
+            CurrentSummaryText.Text = "当前新增 " + selectedNew + " 张";
+            SlotSummaryText.Text = "剩余 " + _capacity.FreeText;
+            HintText.Text = warning ?? "已满足容量条件，重复编号会自动跳过。";
+            ImportButton.IsEnabled = selectedNew > 0 && warning == null;
         }
 
         private void Import_Click(object sender, RoutedEventArgs e)
         {
             int selectedNew = _items.Count(i => !i.IsDuplicate && i.IsSelected);
-            if (selectedNew <= 0 || selectedNew > _remainingSlots) return;
+            if (selectedNew <= 0 || !ImportButton.IsEnabled) return;
             SelectedItems = _items.Where(i => i.IsSelected).Select(i => i.Item).ToList();
             DialogResult = true;
         }

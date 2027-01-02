@@ -47,11 +47,13 @@ namespace GalleryAssistant.Services
                 }
             }
 
+            var labels = AlbumLabels.Read(uid);
             foreach (ItemBuilder builder in builders.Values)
             {
                 GalleryItem item = builder.Build(uid);
                 if (item != null)
                 {
+                    if (labels.TryGetValue(item.Id, out var album)) item.Album = album;
                     snapshot.Items.Add(item);
                     snapshot.Ids.Add(item.Id);
                 }
@@ -81,10 +83,12 @@ namespace GalleryAssistant.Services
                 }
                 builder.Set(kind, file);
             }
+            var labels = AlbumLabels.Read(uid);
             foreach (BuiltInBuilder builder in builders.Values)
             {
                 BuiltInEntry entry = builder.Build(uid);
                 if (entry == null) continue;
+                if (labels.TryGetValue(entry.Id, out var album)) entry.Album = album;
                 snapshot.Entries.Add(entry);
                 snapshot.Ids.Add(entry.Id);
             }

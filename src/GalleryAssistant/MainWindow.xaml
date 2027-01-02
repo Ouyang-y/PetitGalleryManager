@@ -217,6 +217,13 @@
                             Loaded="Card_Loaded" Unloaded="Card_Unloaded"
                             MouseLeftButtonDown="Card_MouseLeftButtonDown"
                             KeyDown="Card_KeyDown">
+                        <Border.ContextMenu>
+                            <ContextMenu DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}">
+                                <MenuItem Header="标记为本地" Tag="Local" Click="SetAlbum_Click" />
+                                <MenuItem Header="标记为分享" Tag="Shared" Click="SetAlbum_Click" />
+                                <MenuItem Header="清除分类标记" Tag="Unknown" Click="SetAlbum_Click" />
+                            </ContextMenu>
+                        </Border.ContextMenu>
                         <Grid>
                             <Grid.RowDefinitions>
                                 <RowDefinition Height="*" />
@@ -259,6 +266,11 @@
                                         <TextBlock Text="{Binding ThumbnailBadge}" FontSize="10"
                                                    Foreground="{DynamicResource WarningBrush}" />
                                     </Border>
+                                    <Border x:Name="AlbumBadge" HorizontalAlignment="Right" VerticalAlignment="Bottom"
+                                            Margin="6" CornerRadius="6" Padding="6,3" Background="#245CC5"
+                                            IsHitTestVisible="False">
+                                        <TextBlock Text="{Binding AlbumLabel}" FontSize="11" Foreground="White" />
+                                    </Border>
                                     <Border x:Name="SelectionRing" CornerRadius="12"
                                             BorderBrush="{DynamicResource SelectionRingBrush}"
                                             BorderThickness="2" Visibility="Collapsed"
@@ -300,6 +312,12 @@
                         </DataTrigger>
                         <DataTrigger Binding="{Binding IsSelected}" Value="True">
                             <Setter TargetName="SelectionRing" Property="Visibility" Value="Visible" />
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding IsShared}" Value="True">
+                            <Setter TargetName="AlbumBadge" Property="Background" Value="#13734A" />
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding AlbumLabel}" Value="待确认">
+                            <Setter TargetName="AlbumBadge" Property="Background" Value="#475569" />
                         </DataTrigger>
                         <DataTrigger Binding="{Binding IsCleanup}" Value="True">
                             <Setter TargetName="InBuiltInBadge" Property="Visibility" Value="Visible" />
@@ -398,6 +416,13 @@
                                 Value="{Binding ThumbSize, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                                 AutomationProperties.Name="缩略图大小"
                                 ToolTip="调整缩略图大小" />
+                        <ComboBox Margin="0,12,0,0" SelectedIndex="{Binding AlbumFilter, Mode=TwoWay}"
+                                  AutomationProperties.Name="相册分类" ToolTip="按相册分类筛选，右键图片可校正标签">
+                            <ComboBoxItem Content="全部相册" />
+                            <ComboBoxItem Content="本地" />
+                            <ComboBoxItem Content="分享" />
+                            <ComboBoxItem Content="待确认" />
+                        </ComboBox>
                     </StackPanel>
                 </StackPanel>
 
@@ -489,23 +514,11 @@
                                        Margin="0,1,0,0" Foreground="{DynamicResource TextPrimaryBrush}" />
                         </StackPanel>
                         <StackPanel Margin="0,0,28,0">
-                            <TextBlock Text="内置" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" />
-                            <StackPanel Orientation="Horizontal" Margin="0,1,0,0">
-                                <TextBlock Text="{Binding BuiltInCount}" FontSize="24" FontWeight="Medium">
-                                    <TextBlock.Style>
-                                        <Style TargetType="TextBlock">
-                                            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
-                                            <Style.Triggers>
-                                                <DataTrigger Binding="{Binding BuiltInFull}" Value="True">
-                                                    <Setter Property="Foreground" Value="{DynamicResource WarningBrush}" />
-                                                </DataTrigger>
-                                            </Style.Triggers>
-                                        </Style>
-                                    </TextBlock.Style>
-                                </TextBlock>
-                                <TextBlock Text=" / 100" FontSize="11" VerticalAlignment="Bottom" Margin="3,0,0,4"
-                                           Foreground="{DynamicResource TextSecondaryBrush}" />
-                            </StackPanel>
+                            <TextBlock Text="{Binding BuiltInCount, StringFormat=内置合计 {0}}" FontSize="11"
+                                       Foreground="{DynamicResource TextSecondaryBrush}" />
+                            <TextBlock Text="{Binding BuiltInCountText}" FontSize="15" FontWeight="SemiBold"
+                                       Margin="0,6,0,0" Foreground="{DynamicResource TextPrimaryBrush}"
+                                       ToolTip="两类各 100 张。标签保存在本机，推断结果可右键校正。" />
                         </StackPanel>
                         <StackPanel>
                             <TextBlock Text="总数" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" />

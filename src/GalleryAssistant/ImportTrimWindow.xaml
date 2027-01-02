@@ -55,7 +55,7 @@
                                        Stretch="UniformToFill" RenderOptions.BitmapScalingMode="HighQuality" />
                             </Border>
                             <StackPanel Grid.Column="2" VerticalAlignment="Center">
-                                <TextBlock Text="{Binding Id}" FontSize="13" FontWeight="Medium"
+                                <TextBlock Text="{Binding Item.AlbumTitle}" FontSize="13" FontWeight="Medium"
                                            Foreground="{DynamicResource TextPrimaryBrush}"
                                            TextTrimming="CharacterEllipsis" />
                                 <TextBlock Text="已选中的外置图片" Style="{StaticResource MutedText}" Margin="0,3,0,0" />
